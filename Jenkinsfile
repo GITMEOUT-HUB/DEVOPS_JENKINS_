@@ -12,19 +12,42 @@ pipeline {
                 checkout scm
             }
         }
-        stage('Build Maven') {
+
+        stage('Build and Test Backend') {
             steps {
-                sh 'mvn compile'
+                dir('backend/backend') {
+                    sh './mvnw clean verify'
+                }
             }
         }
+
+        stage('Build Frontend') {
+            steps {
+                dir('frontend') {
+                    sh 'npm ci'
+                    sh 'npm run build'
+                }
+            }
+        }
+
         stage('SonarQube Analysis') {
-  steps {
-    withSonarQubeEnv('SonarQube') {
-      withCredentials([string(credentialsId: 'sonar-token', variable: 'SONAR_TOKEN')]) {
-        sh 'mvn org.sonarsource.scanner.maven:sonar-maven-plugin:sonar -Dsonar.projectKey=tp-devops -Dsonar.host.url=http://localhost:9000 -Dsonar.token=$SONAR_TOKEN'
-      }
-    }
-  }
-}
+            steps {
+                withSonarQubeEnv('SonarQube') {
+                    withCredentials([string(credentialsId: 'sonar-token', variable: 'SONAR_TOKEN')]) {
+                        dir('backend/backend') {
+                            sh './mvnw sonar:sonar -Dsonar.projectKey=backend -Dsonar.projectName=backend -Dsonar.host.url=$SONAR_HOST_URL -Dsonar.token=$SONAR_TOKEN'
+                        }
+                    }
+                }
+            }
+        }
+
+        stage('Quality Gate') {
+            steps {
+                timeout(time: 10, unit: 'MINUTES') {
+                    waitForQualityGate abortPipeline: true
+                }
+            }
+        }
     }
 }
