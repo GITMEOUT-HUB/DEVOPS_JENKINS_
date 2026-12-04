@@ -46,12 +46,15 @@ public class ProjetDetailleServiceImpl implements IProjetDetailleService {
     public List<ProjetDetaille> getProjetDetaillesByProjet(Long projetId) {
         return projetDetailleRepository.findByProjetId(projetId);
     }
-
-    @Override
-    public ProjetDetaille assignProjetDetailleToProjet(Long projetDetailleId, Long projetId) {
-        ProjetDetaille projetDetaille = projetDetailleRepository.findById(projetDetailleId).orElse(null);
-        Projet projet = projetRepository.findById(projetId).orElse(null);
-        projetDetaille.setProjet(projet);
-        return projetDetailleRepository.save(projetDetaille);
-    }
+@Override
+public ProjetDetaille assignProjetDetailleToProjet(Long projetDetailleId, Long projetId) {
+    ProjetDetaille projetDetaille = projetDetailleRepository.findById(projetDetailleId)
+            .orElseThrow(() -> new EntityNotFoundException(
+                    "ProjetDetaille introuvable avec l'id : " + projetDetailleId));
+    Projet projet = projetRepository.findById(projetId)
+            .orElseThrow(() -> new EntityNotFoundException(
+                    "Projet introuvable avec l'id : " + projetId));
+    projetDetaille.setProjet(projet);
+    return projetDetailleRepository.save(projetDetaille);
+}
 }

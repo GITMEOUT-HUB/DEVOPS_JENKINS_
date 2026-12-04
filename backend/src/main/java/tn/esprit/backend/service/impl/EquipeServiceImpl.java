@@ -9,7 +9,7 @@ import tn.esprit.backend.repository.EntrepriseRepository;
 import tn.esprit.backend.repository.EquipeRepository;
 import tn.esprit.backend.repository.ProjetRepository;
 import tn.esprit.backend.service.IEquipeService;
-
+import jakarta.persistence.EntityNotFoundException;
 import java.util.List;
 
 @Service
@@ -49,20 +49,27 @@ public class EquipeServiceImpl implements IEquipeService {
     public List<Equipe> getEquipesByEntreprise(Long entrepriseId) {
         return equipeRepository.findByEntrepriseId(entrepriseId);
     }
+@Override
+public Equipe assignEquipeToEntreprise(Long equipeId, Long entrepriseId) {
+    Equipe equipe = equipeRepository.findById(equipeId)
+            .orElseThrow(() -> new EntityNotFoundException(
+                    "Equipe introuvable avec l'id : " + equipeId));
+    Entreprise entreprise = entrepriseRepository.findById(entrepriseId)
+            .orElseThrow(() -> new EntityNotFoundException(
+                    "Entreprise introuvable avec l'id : " + entrepriseId));
+    equipe.setEntreprise(entreprise);
+    return equipeRepository.save(equipe);
+}
 
-    @Override
-    public Equipe assignEquipeToEntreprise(Long equipeId, Long entrepriseId) {
-        Equipe equipe = equipeRepository.findById(equipeId).orElse(null);
-        Entreprise entreprise = entrepriseRepository.findById(entrepriseId).orElse(null);
-        equipe.setEntreprise(entreprise);
-        return equipeRepository.save(equipe);
-    }
-
-    @Override
-    public Equipe assignEquipeToProjet(Long equipeId, Long projetId) {
-        Equipe equipe = equipeRepository.findById(equipeId).orElse(null);
-        Projet projet = projetRepository.findById(projetId).orElse(null);
-        equipe.getProjets().add(projet);
-        return equipeRepository.save(equipe);
-    }
+@Override
+public Equipe assignEquipeToProjet(Long equipeId, Long projetId) {
+    Equipe equipe = equipeRepository.findById(equipeId)
+            .orElseThrow(() -> new EntityNotFoundException(
+                    "Equipe introuvable avec l'id : " + equipeId));
+    Projet projet = projetRepository.findById(projetId)
+            .orElseThrow(() -> new EntityNotFoundException(
+                    "Projet introuvable avec l'id : " + projetId));
+    equipe.getProjets().add(projet);
+    return equipeRepository.save(equipe);
+}
 }
