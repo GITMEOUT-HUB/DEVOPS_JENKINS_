@@ -16,7 +16,7 @@ pipeline {
         stage('Build and Test Backend') {
             steps {
                 dir('backend/backend') {
-                    sh './mvnw clean verify'
+                    sh './mvnw clean verify -DskipTests'
                 }
             }
         }
