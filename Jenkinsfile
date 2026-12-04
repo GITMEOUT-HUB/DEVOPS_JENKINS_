@@ -13,19 +13,10 @@ pipeline {
             }
         }
 
-        stage('Build and Test Backend') {
+        stage('Build Backend') {
             steps {
                 dir('backend/backend') {
                     sh './mvnw clean verify -DskipTests'
-                }
-            }
-        }
-
-        stage('Build Frontend') {
-            steps {
-                dir('frontend') {
-                    sh 'npm ci'
-                    sh 'npm run build'
                 }
             }
         }
