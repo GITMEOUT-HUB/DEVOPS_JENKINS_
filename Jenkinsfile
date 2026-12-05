@@ -1,3 +1,4 @@
+
 pipeline {
     agent any
 
@@ -16,17 +17,34 @@ pipeline {
         stage('Build Backend') {
             steps {
                 dir('backend/backend') {
-                    sh './mvnw clean verify'
+                    sh './mvnw clean compile'
                 }
             }
         }
 
-       stage('SonarQube Analysis') {
-    steps {
-        withSonarQubeEnv('SonarQube') {
-            withCredentials([string(credentialsId: 'sonar-token', variable: 'SONAR_TOKEN')]) {
+        stage('Test') {
+            steps {
                 dir('backend/backend') {
-                    sh './mvnw org.sonarsource.scanner.maven:sonar-maven-plugin:5.1.0.4751:sonar -Dsonar.projectKey=backend -Dsonar.projectName=backend -Dsonar.host.url=$SONAR_HOST_URL -Dsonar.token=$SONAR_TOKEN'
+                    sh './mvnw test'
+                }
+            }
+        }
+
+        stage('SonarQube Analysis') {
+            steps {
+                withSonarQubeEnv('SonarQube') {
+                    withCredentials([
+                        string(credentialsId: 'sonar-token',
+                               variable: 'SONAR_TOKEN')
+                    ]) {
+                        dir('backend/backend') {
+                            sh '''
+                                ./mvnw org.sonarsource.scanner.maven:sonar-maven-plugin:5.1.0.4751:sonar \
+                                -Dsonar.projectKey=backend \
+                                -Dsonar.projectName=backend \
+                                -Dsonar.host.url=$SONAR_HOST_URL \
+                                -Dsonar.token=$SONAR_TOKEN
+                            '''
                         }
                     }
                 }
@@ -40,5 +58,14 @@ pipeline {
                 }
             }
         }
+
+        stage('Package') {
+            steps {
+                dir('backend/backend') {
+                    sh './mvnw package -DskipTests'
+                }
+            }
+        }
     }
 }
+
