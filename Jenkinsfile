@@ -7,6 +7,16 @@ pipeline {
         maven 'M2_HOME'
     }
 
+    options {
+        disableConcurrentBuilds()
+    }
+
+    environment {
+        DOCKERHUB_USER = 'dockermeout'
+        BACKEND_IMAGE = 'dockermeout/gestion-projets-backend'
+        FRONTEND_IMAGE = 'dockermeout/gestion-projets-frontend'
+    }
+
     stages {
         stage('Checkout Git') {
             steps {
@@ -65,6 +75,60 @@ pipeline {
                     sh './mvnw package -DskipTests'
                 }
             }
+        }
+
+        stage('Docker Build') {
+            steps {
+                sh '''
+                    docker compose -p gestion-projets build
+
+                    docker tag gestion-projets-backend:latest $BACKEND_IMAGE:latest
+                    docker tag gestion-projets-frontend:latest $FRONTEND_IMAGE:latest
+                '''
+            }
+        }
+
+        stage('Docker Push') {
+            steps {
+                withCredentials([
+                    usernamePassword(
+                        credentialsId: 'dockerhub-credentials',
+                        usernameVariable: 'DOCKER_USER',
+                        passwordVariable: 'DOCKER_TOKEN'
+                    )
+                ]) {
+                    sh '''
+                        set +x
+                        export DOCKER_CONFIG=$(mktemp -d)
+                        trap 'rm -rf "$DOCKER_CONFIG"' EXIT
+
+                        echo "$DOCKER_TOKEN" | docker login -u "$DOCKER_USER" --password-stdin
+
+                        docker push $BACKEND_IMAGE:latest
+                        docker push $FRONTEND_IMAGE:latest
+
+                        docker logout
+                    '''
+                }
+            }
+        }
+
+        stage('Deploy') {
+            steps {
+                sh '''
+                    docker compose -p gestion-projets up -d --no-build
+                    docker compose -p gestion-projets ps
+                '''
+            }
+        }
+    }
+
+    post {
+        success {
+            echo 'Pipeline CI/CD SUCCESS'
+        }
+        failure {
+            echo 'Pipeline CI/CD FAILED'
         }
     }
 }
