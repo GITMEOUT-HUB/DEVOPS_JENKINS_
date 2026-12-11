@@ -113,14 +113,25 @@ pipeline {
             }
         }
 
-        stage('Deploy') {
-            steps {
-                sh '''
-                    docker compose -p gestion-projets up -d --no-build
-                    docker compose -p gestion-projets ps
-                '''
-            }
-        }
+       stage('Deploy Kubernetes') {
+    steps {
+        sh '''
+            export KUBECONFIG=/var/lib/jenkins/.kube/config
+
+            kubectl apply -f k8s/ -n gestion-projets
+
+            kubectl set image deployment/backend backend=$BACKEND_IMAGE:latest -n gestion-projets
+            kubectl set image deployment/frontend frontend=$FRONTEND_IMAGE:latest -n gestion-projets
+
+            kubectl rollout restart deployment/backend deployment/frontend -n gestion-projets
+
+            kubectl rollout status deployment/backend -n gestion-projets --timeout=300s
+            kubectl rollout status deployment/frontend -n gestion-projets --timeout=300s
+
+            kubectl get pods,svc,pvc -n gestion-projets
+        '''
+      }
+     }
     }
 
     post {
